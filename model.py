@@ -1,7 +1,3 @@
-import json
-import pyarrow as pa
-import pyarrow.parquet as pq
-
 # heat of vaporization of water (in MJ/kg) at 18 deg C, taken from
 # https://www.engineeringtoolbox.com/water-properties-d_1573.html.
 H_FG = 2.4583
