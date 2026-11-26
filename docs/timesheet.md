@@ -2,7 +2,7 @@
 
 - Total time:
 - Think time: 680 min
-- Dev time: 40 min
+- Dev time: 140 min
 - Exp time:
-- Write time: 5 min
+- Write time: 85 min
 - Wasted time:
