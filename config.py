@@ -39,6 +39,12 @@ DEFAULTS = {
 SUBMISSION_TIME = "2024-03-01T00:00:00"
 
 
+# Constant weather used by the water model until weather traces are supported:
+# a warm, moderately humid summer day.
+DEFAULT_TEMP_C = 25.0
+DEFAULT_RH = 0.6
+
+
 def carbon_trace_path(region: str) -> Path:
     return CARBON_TRACES / f"{region}_2021-2024.parquet"
 
