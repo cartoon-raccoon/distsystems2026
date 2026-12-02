@@ -55,12 +55,26 @@ def wet_bulb(t_c, rh):
             - 4.686035)
 
 
-def water_usage(e_it, temp, rh, f_dry):
+class Consts:
+    """Constants used by the model."""
+    def __init__(self, **constants):
+        self.H_FG = constants.get("h_fg", H_FG)
+        self.COC = constants.get("coc", COC)
+        self.CP_AIR = constants.get("cp_air", CP_AIR)
+        self.APPROACH = constants.get("approach", APPROACH)
+        self.RANGE = constants.get("range", RANGE)
+        self.KAPPA = constants.get("kappa", KAPPA)
+        self.T_COLD_MIN = constants.get("t_cold_min", T_COLD_MIN)        
+
+
+def water_usage(e_it, temp, rh, f_dry, consts=None):
     """
     Given energy (in kWh), dry heat loss (dimensionless fraction from 0.0 to 1.0),
     ambient dry-bulb temperature (in degrees C) and relative humidity (0.0-1.0),
     calculate the water loss in L for that timestep and the tower exit air temperature (in C).
     """
+    c = consts or Consts()
+
     # Step 1: Weather
 
     # dry bulb temperature
@@ -71,7 +85,7 @@ def water_usage(e_it, temp, rh, f_dry):
     # Step 2: Tower Temperatures
 
     # cold water temperature
-    t_cold = np.maximum(t_wb + APPROACH, T_COLD_MIN)
+    t_cold = np.maximum(t_wb + c.APPROACH, c.T_COLD_MIN)
     # exit air temperature
     t_exit = t_cold + KAPPA * RANGE
 
@@ -81,9 +95,9 @@ def water_usage(e_it, temp, rh, f_dry):
     w_in = humidity_ratio(rh * sat_vapour_pressure(t_db))
     w_exit = humidity_ratio(sat_vapour_pressure(t_exit))
     # latent heat transfer: energy lost through evaporation.
-    q_lat = H_FG * 1000 * (w_exit - w_in)   # kJ/kg
+    q_lat = c.H_FG * 1000 * (w_exit - w_in)   # kJ/kg
     # sensible heat transfer: energy lost through heat transfer to the air.
-    q_sens = CP_AIR * (t_exit - t_db)       # kJ/kg
+    q_sens = c.CP_AIR * (t_exit - t_db)       # kJ/kg
 
     # IMPORTANT: it is possible for this to rise above 1. This happens when the outside air (temp)
     # is hotter than the exit temperature, so the outside air is also being cooled by the tower.
@@ -100,10 +114,10 @@ def water_usage(e_it, temp, rh, f_dry):
     # to garbage data. So, we need to specify the axis to multiply on, so we have to call .mul directly.
     evap = (tower_heat.mul(latent_frac, axis=0) 
             if isinstance(tower_heat, pd.DataFrame) 
-            else latent_frac * tower_heat) * (3.6 / H_FG)
+            else latent_frac * tower_heat) * (3.6 / c.H_FG)
     
     # https://h2ocooling.com/cooling-tower-blowdown-calculation/
-    blowdown = evap / (COC - 1)
+    blowdown = evap / (c.COC - 1)
     total = evap + blowdown
 
     return total, latent_frac, t_exit
@@ -126,7 +140,7 @@ def sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> pd.DataFrame:
     - latent_frac: the latent heat fraction as calculated by the model
     - t_exit: the exit air temperature as calculated by the model
     """
-    
+
     # nsteps intervals gives nsteps + 1 evenly spaced points, both ends included
     temps = np.linspace(temp_range[0], temp_range[1], nsteps + 1)
     rhs = np.linspace(rh_range[0], rh_range[1], nsteps + 1)

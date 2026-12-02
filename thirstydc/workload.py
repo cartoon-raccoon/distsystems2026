@@ -73,6 +73,10 @@ class Params:
         self.f_dry = DEFAULT_F_DRY if f_dry is None else f_dry
 
 
+    def __repr__(self):
+        return f"(temp={self.temp}, rh={self.rh}, f_dry={self.f_dry})"
+
+
 class Workload:
     """A single workload."""
 
@@ -81,6 +85,13 @@ class Workload:
         self.params = parameters or Params()
         self.hosts = hosts or DEFAULT_WORKLOADS[name]["hosts"]
         self.regions = regions or DEFAULT_WORKLOADS[name]["region"]
+
+
+    def __repr__(self):
+        return \
+            f"Workload(\"{str(self.name)}\", " + \
+            f"params={repr(self.params)} hosts={repr(self.hosts)}, regions={repr(self.regions)})"
+
 
     def run(self, opendc: str | Path):
         """Run this workload for all specified hosts and regions."""
@@ -94,8 +105,12 @@ class Workload:
 
         for (hosts, region), experiment in zip(runs, experiments):
             output = OUTPUT_DIR / self.name / str(hosts) / region
-            print(f"==> {self.name} {hosts} {region} -> {output.relative_to(OUTPUT_DIR.parent)}", flush=True)
+            print(
+                f"Starting OpenDC ==> {self.name} {hosts} {region} -> {output.relative_to(OUTPUT_DIR.parent)}",
+                flush=True
+            )
             run_opendc(experiment, output, opendc)
+            print(f"Starting preprocessing for run {self.name} {hosts} {region}")
             self.postprocess(hosts, region)
     
 
@@ -116,6 +131,3 @@ class Workload:
         output_file = run / (DEFAULT_TRACE_FILENAME + OUTPUT_FILEXT)
 
         water.reset_index().to_parquet(output_file, index=False)
-
-    def qualified_dir(self, hosts, region) -> Path:
-        return OUTPUT_DIR / str(self.name) / str(hosts) / str(region)
