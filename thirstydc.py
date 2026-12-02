@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-import thirstydc.main
-
+import thirstydc.main as tdc
+    
 if __name__ == "__main__":
-    thirstydc.main.run()
+    tdc.run()

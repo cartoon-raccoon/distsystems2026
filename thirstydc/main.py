@@ -29,12 +29,10 @@ Example:
 """
 
 import argparse
-import subprocess
 from pathlib import Path
 
 from . import config
 from . import model
-from . import parquet
 from .config import (
     DEFAULT_RH,
     DEFAULT_TEMP_C,
@@ -44,6 +42,7 @@ from .config import (
     WORKLOADS,
 )
 from .workload import Params, Workload, WorkloadName
+from .sweep import Sweep
 
 
 def fraction(value: str) -> float:
@@ -82,13 +81,17 @@ def positive_float(value: str) -> float:
     return result
 
 
-def pair_of(parse_one):
+def valuerange(parse_one):
     """Return an argparse type for a 'start,end' pair, where parse_one checks each value."""
     def parse(value: str) -> tuple:
         parts = value.split(",")
         if len(parts) != 2:
             raise argparse.ArgumentTypeError(f"{value!r} is not a start,end pair")
-        return tuple(parse_one(part.strip()) for part in parts)
+        tup = tuple(parse_one(part.strip()) for part in parts)
+        if tup[0] >= tup[1]:
+            raise argparse.ArgumentTypeError(f"{tup[0]} cannot be greater than or equal to {tup[1]}")
+        return tup
+    
     return parse
 
 
@@ -107,27 +110,17 @@ def cmd_run(args):
 
 def cmd_sweep(args):
     """Sweep the water model and export the results to output/sweep.parquet"""
-    output_base = OUTPUT_DIR
 
-    nsteps = args.steps
-    energy = args.energy
-    temp_range = args.temp
-    rh_range = args.humidity
-    f_dry = args.f_dry
+    sweep = Sweep(args.energy, args.temp, args.humidity, args.f_dry, args.steps)
 
-    output_filestr = \
-        f"sweep_{energy}kWh_{temp_range[0]}-{temp_range[1]}C_{rh_range[0]}-{rh_range[1]}_{f_dry}_x{nsteps}.parquet"
+    sweep.run()
+    sweep.write_to_file()
 
-    output_path = output_base / output_filestr
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    results = model.sweep(energy, temp_range, rh_range, f_dry, nsteps)
-
-    results.to_parquet(output_path, index=False)
+    if args.generate_contour is not None:
+        sweep.generate_contour(args.generate_contour)
 
 
-def run():
+def construct_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -149,13 +142,25 @@ def run():
                               help="number of steps in each sweep")
     sweep_parser.add_argument("-e", "--energy", type=positive_float, required=True,
                               help="constant IT energy in kWh")
-    sweep_parser.add_argument("-t", "--temp", type=pair_of(temperature), required=True, metavar="START,END",
+    sweep_parser.add_argument("-t", "--temp", type=valuerange(temperature), required=True, metavar="START,END",
                               help="dry-bulb temperature range in deg C, each value -50 to +50")
-    sweep_parser.add_argument("-r", "--humidity", type=pair_of(fraction), required=True, metavar="START,END",
+    sweep_parser.add_argument("-r", "--humidity", type=valuerange(fraction), required=True, metavar="START,END",
                               help="relative humidity range, each value 0.0 to 1.0")
     sweep_parser.add_argument("-d", "--f-dry", type=fraction, default=DEFAULT_F_DRY,
                               help="dry heat fraction, between 0.0 and 1.0")
+    sweep_parser.add_argument("--generate-contour", nargs="?", type=str, default=None, const="",
+                              help="generate a contour plot for this sweep")
     sweep_parser.set_defaults(func=cmd_sweep)
+
+    subparsers = {}
+    subparsers["run"] = run_parser
+    subparsers["sweep"] = sweep_parser
+
+    return parser, subparsers
+
+
+def run():
+    parser, _ = construct_parser()
 
     args = parser.parse_args()
     args.func(args)
