@@ -2,28 +2,7 @@ import pyarrow.parquet as pq
 import pandas as pd
 
 from pathlib import Path
-
-from .config import DEFAULTS, OUTPUT_DIR
 from . import model
-
-def run_dir(workload: str, hosts: int | None = None, region: str | None = None,
-            scenario: int = 0, seed: int = 0) -> Path:
-    """
-    Return the OpenDC output directory of one run: the directory that holds
-    host.parquet, powerSource.parquet, service.parquet and meta/.
-
-    If you leave out hosts or region, the paper's default for that workload is used.
-    """
-    hosts = hosts or DEFAULTS[workload]["hosts"]
-    region = region or DEFAULTS[workload]["region"]
-    path = (
-        OUTPUT_DIR / workload / str(hosts) / region
-        / f"{workload}-{hosts}-{region}"  # the experiment "name" in experimenta.py
-        / "raw-output" / str(scenario) / f"seed={seed}"
-    )
-    if not (path / "meta").is_dir():
-        raise FileNotFoundError(f"no OpenDC output at {path}")
-    return path
 
 
 def water_per_host(run: Path, db_temp, rh, f_dry: float) -> pd.DataFrame:

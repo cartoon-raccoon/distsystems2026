@@ -32,11 +32,18 @@ def parse_config_file() -> dict:
     if not config_path.exists():
         config_path = Path(".") / FALLBACK_CONFIG
 
-    # if still not found, fall back to global config
+    config_dir = Path(
+        os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
+    ).resolve()
+
+    # if still not found, fall back to global config: ~/.config/thirstydc.toml
     if not config_path.exists():
-        config_path = Path(
-            os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
-        ).resolve() / CONFIG_FILE
+        config_path = config_dir / CONFIG_FILE
+
+    # if STILL not found, fall back to the other configuration structure:
+    # ~/.config/thirstydc/config.toml
+    if not config_path.exists():
+        config_path = config_dir / PROJECT_NAME / FALLBACK_CONFIG
 
     if config_path.exists():
         with open(config_path, "r") as f:
@@ -57,7 +64,8 @@ def steam_artifact() -> Path:
 
     return Path(raw)
 
-# note: reconfigure as needed to point to the STEAM artifact
+DEFAULT_EXECUTABLE = CONFIG.get("general", {}).get("opendc-command", "opendc")
+
 STEAM_ARTIFACT = steam_artifact().resolve()
 
 def get_trace(trace, fallback):
@@ -67,19 +75,19 @@ WORKLOAD_TRACES = STEAM_ARTIFACT / get_trace("workload", "workload_traces")
 CARBON_TRACES = STEAM_ARTIFACT / get_trace("carbon", "carbon_traces")
 
 # Generated files. Both directories are git-ignored and created on demand.
-INPUT_DIR = PROJECT_ROOT / "input"
+INPUT_DIR = Path("./input")
+OUTPUT_DIR = Path("./output")
 TOPOLOGY_DIR = INPUT_DIR / "topologies"
 EXPERIMENT_DIR = INPUT_DIR / "experiments"
-OUTPUT_DIR = PROJECT_ROOT / "output"
 
 WORKLOADS = ("surf", "marconi", "borg")
 
 # Default datacenter per workload (STEAM paper, Table II), and the carbon region
 # that the STEAM artifact uses for the single-region experiments.
-DEFAULTS = {
-    "surf": {"hosts": 277, "region": "NL"},
-    "marconi": {"hosts": 972, "region": "IT"},
-    "borg": {"hosts": 1534, "region": "US-NY-NYIS"},
+DEFAULT_WORKLOADS = {
+    "surf": {"hosts": [277], "region": ["NL"]},
+    "marconi": {"hosts": [972], "region": ["IT"]},
+    "borg": {"hosts": [1534], "region": ["US-NY-NYIS"]},
 }
 
 # ThirstyDC outputs parquet files.
@@ -92,7 +100,7 @@ DEFAULT_TRACE_FILENAME = CONFIG.get("general", {}).get("trace-filename", "waterU
 SUBMISSION_TIME = "2024-03-01T00:00:00"
 
 def fraction(value: str) -> float:
-    """argparse type for a number from 0.0 to 1.0."""
+    """validation for a number from 0.0 to 1.0."""
     try:
         result = float(value)
     except ValueError:
@@ -103,18 +111,22 @@ def fraction(value: str) -> float:
 
 
 def temperature(value: str) -> float:
-    """argparse type for a temperature from -50 to +50 deg C."""
+    """
+    validation for a temperature from -20 to +50 deg C.
+
+    This is the range of values the Stull (2011) formula is valid for.
+    """
     try:
         result = float(value)
     except ValueError:
         raise ValueError(f"{value!r} is not a number")
     if not -50.0 <= result <= 50.0:  # also rejects nan
-        raise ValueError(f"{value} is not between -50 and +50")
+        raise ValueError(f"{value} is not between -20 and +50")
     return result
 
 
 def positive_int(value: str) -> int:
-    """argparse type for a whole number of 1 or more."""
+    """validation for a whole number of 1 or more."""
     try:
         result = int(value)
     except ValueError:
@@ -125,7 +137,7 @@ def positive_int(value: str) -> int:
 
 
 def positive_float(value: str) -> float:
-    """argparse type for a finite number greater than 0."""
+    """validation for a finite number greater than 0."""
     try:
         result = float(value)
     except ValueError:

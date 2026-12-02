@@ -18,6 +18,10 @@ def experiment_path(workload: str, num_hosts: int, region: str) -> Path:
     return EXPERIMENT_DIR / workload / str(num_hosts) / f"{region}.json"
 
 
+def generate_name(workload: str, num_hosts: int, region: str):
+    return f"{workload}-{num_hosts}-{region}"
+
+
 def generate_experiment(
     workload: str,
     num_hosts: int,
@@ -31,7 +35,7 @@ def generate_experiment(
     path.parent.mkdir(parents=True, exist_ok=True)
 
     data = {
-        "name": f"{workload}-{num_hosts}-{region}",
+        "name": generate_name(workload, num_hosts, region),
         # Absolute, because opendc reads a top-level importFrom against the working directory.
         "topologies": [{"importFrom": str(topology)}],
         "workloads": [
@@ -45,7 +49,7 @@ def generate_experiment(
         "exportModels": [
             {
                 "exportInterval": export_interval,
-                "printFrequency": 24 * 7,
+                "printFrequency": None, # do not print progress
                 "filesToExport": list(files_to_export),
             }
         ],

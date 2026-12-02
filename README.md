@@ -6,9 +6,31 @@ ThirstyDC is a water model that calculates datacenter water usage based on energ
 
 ThirstyDC builds on the work done by the [OpenDC-STEAM](https://arxiv.org/pdf/2603.12381) project. It uses the workloads defined by that project (Surf, Marconi, and Google Borg) as its source material, and uses the traces outputted by OpenDC as its input.
 
+## Requirements
+
+ThirstyDC was developed on a Unix-like system, and so uses conventions specific to Unix. It has not been tested on Windows.
+
+Using a virtual environment is recommended, as some Linux distros do not allow `pip` to modify system-wide packages.
+
+Install any dependencies using `pip`:
+
+```bash
+pip install -r requirements.txt
+```
+
+To install dependencies system-wide on Arch (requires `sudo`):
+
+```bash
+pacman -S python-<package name>
+```
+
+### Installing OpenDC
+
+Instructions for installing OpenDC can be found in its [documentation](https://opendc.org/learn/getting-started/installation). Note that ThirstyDC expects `opendc` on the path, however you can change the exact executable name in the configuration.
+
 ## Usage
 
-Run `python main.py --help` to see example usage and CLI arguments.
+Run `./thirstydc.py --help` to see example usage and CLI arguments.
 
 ## Operation
 
@@ -22,10 +44,21 @@ In sweep mode, ThirstyDC sweeps the model over a prespecified range of temperatu
 
 In run mode, ThirstyDC runs OpenDC on the specified workloads, and then runs the model on its output, specifically the `host.parquet` file, which contains the energy draw per timestep. It then outputs a `waterUsage.parquet` file directly alongside all other OpenDC-generated Parquet files.
 
+### Configuration
+
+ThirstyDC can be configured at invocation through its command-line arguments, or through a configuration file. It searches for the configuration file in the following order:
+
+1. `./thirstydc.toml`
+2. `./config.toml`
+3. `$XDG_CONFIG_HOME/thirstydc.toml`
+4. `$XDG_CONFIG_HOME/thirstydc/config.toml`
+
+See `thirstydc.toml` in this directory for the expected configuration shape and default values.
+
 ## Report
 
 As part of this project, a report was also written. It is available on [Overleaf](https://www.overleaf.com/project/6af1b6917e01ce4208aa00a7/share#266bb2957c2d01f3aeaabd0bb666b10d4422bbee85985bd2).
 
 ## AI Disclosure
 
-AI was used to adapt the topology and input generation code from OpenDC-STEAM, as well as to implement command-line argument parsing. The core model (`model.py`) was hand-written, as was any code that reads Parquet files, and model sensitivity sweep code.
+AI was used to generate the first adaption of the topology and input generation code from OpenDC-STEAM due to version disparity, as well as to implement command-line argument parsing. The generated code was subsequently heavily hand-modified to fit the workflow. The core model (`model.py`) was hand-written, as was any code that reads Parquet files, and model sensitivity sweep code, with AI only being used for code review.

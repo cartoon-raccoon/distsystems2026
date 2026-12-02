@@ -20,7 +20,7 @@ Examples:
     python thirstydc.py run
     python thirstydc.py run --workloads surf
     python thirstydc.py run --workloads surf --hosts 200 277 --regions NL DE
-    python thirstydc.py run --workloads surf --temp 30 --rh 0.4
+    python thirstydc.py run --workloads surf --temp 30 --humidity 0.4
 
 `sweep`: Sweeps the model over a range of temperatures and a defined number of steps.
 
@@ -39,33 +39,11 @@ from .config import (
     DEFAULT_RH,
     DEFAULT_TEMP_C,
     DEFAULT_F_DRY,
-    DEFAULTS,
-    DEFAULT_TRACE_FILENAME,
-    OUTPUT_FILEXT,
+    DEFAULT_EXECUTABLE,
     OUTPUT_DIR,
     WORKLOADS,
-    carbon_trace_path,
-    workload_trace_path,
 )
-from .experiments import generate_experiment
-from .parquet import run_dir
-
-
-def generate(workload: str, num_hosts: int, region: str) -> Path:
-    """Write the topology and experiment files, and return the experiment path."""
-    if not workload_trace_path(workload).is_dir():
-        raise SystemExit(f"workload trace not found: {workload_trace_path(workload)}")
-    if not carbon_trace_path(region).is_file():
-        raise SystemExit(f"carbon trace not found: {carbon_trace_path(region)}")
-    return generate_experiment(workload, num_hosts, region)
-
-
-def run_opendc(experiment: Path, output: Path, opendc: str) -> None:
-    """Run one experiment file with OpenDC."""
-    subprocess.run(
-        [opendc, "run", "--no-progress", "--output", str(output), str(experiment)],
-        check=True,
-    )
+from .workload import Params, Workload, WorkloadName
 
 
 def fraction(value: str) -> float:
@@ -78,7 +56,7 @@ def fraction(value: str) -> float:
 
 
 def temperature(value: str) -> float:
-    """argparse type for a temperature from -50 to +50 deg C."""
+    """argparse type for a temperature from -20 to +50 deg C."""
     try:
         result = config.temperature(value)
     except ValueError as e:
@@ -114,32 +92,17 @@ def pair_of(parse_one):
     return parse
 
 
-def postprocess(run: Path, temp, rh, f_dry: float):
-    """Post-process one finished run at temperature temp (deg C) and RH rh (0.0-1.0). Not hooked in yet."""
-    water = parquet.water_per_host(run, temp, rh, f_dry)
-
-    output_file = run / (DEFAULT_TRACE_FILENAME + OUTPUT_FILEXT)
-
-    water.reset_index().to_parquet(output_file, index=False)
-
-
 def cmd_run(args):
     """Generate the inputs, run OpenDC and post-process each run."""
-    runs = [
-        (workload, num_hosts, region)
-        for workload in args.workloads
-        for num_hosts in args.hosts or [DEFAULTS[workload]["hosts"]]
-        for region in args.regions or [DEFAULTS[workload]["region"]]
+    params = Params(args.temp, args.humidity, args.f_dry)
+
+    workloads = [
+        Workload(WorkloadName(name), args.hosts, args.regions, params)
+        for name in args.workloads
     ]
 
-    # Generate every input first, so a missing trace stops the script before any long run.
-    experiments = [generate(*r) for r in runs]
-
-    for (workload, num_hosts, region), experiment in zip(runs, experiments):
-        output = OUTPUT_DIR / workload / str(num_hosts) / region
-        print(f"==> {workload} {num_hosts} {region} -> {output.relative_to(OUTPUT_DIR.parent)}", flush=True)
-        run_opendc(experiment, output, args.opendc)
-        postprocess(run_dir(workload, num_hosts, region), args.temp, args.humidity, args.f_dry)
+    for workload in workloads:
+        workload.run(args.opendc)
 
 
 def cmd_sweep(args):
@@ -172,7 +135,7 @@ def run():
     run_parser.add_argument("-W", "--workloads", nargs="+", choices=WORKLOADS, default=list(WORKLOADS))
     run_parser.add_argument("-H", "--hosts", nargs="+", type=int, help="host counts (default: per-workload value from the paper)")
     run_parser.add_argument("-G", "--regions", nargs="+", help="carbon regions (default: per-workload region from the paper)")
-    run_parser.add_argument("-e", "--opendc", default="opendc", help="OpenDC executable")
+    run_parser.add_argument("-e", "--opendc", default=DEFAULT_EXECUTABLE, help="OpenDC executable")
     run_parser.add_argument("-t", "--temp", type=float, default=DEFAULT_TEMP_C,
                             help=f"constant dry-bulb temperature in deg C (default: {DEFAULT_TEMP_C})")
     run_parser.add_argument("-r", "--humidity", type=fraction, default=DEFAULT_RH,
