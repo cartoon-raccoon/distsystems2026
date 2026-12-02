@@ -1,8 +1,8 @@
 # Timesheets
 
 - Total time:
-- Think time: 680 min
-- Dev time: 140 min
+- Think time: 800 min
+- Dev time: 500 min
 - Exp time:
-- Write time: 85 min
-- Wasted time:
+- Write time: 145 min
+- Wasted time: 180 min

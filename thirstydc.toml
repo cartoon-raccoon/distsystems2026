@@ -1,0 +1,27 @@
+# this supplied configuration file contains the default settings used if a config key is not present, or
+# no config file can be found.
+
+[general]
+# the directory containing the artifacts used in the OpenDC-STEAM paper.
+# if not present, falls back to the STEAM_ARTIFACT environment variable,
+# and if that too fails, falls back to the below default.
+steam-artifact = "../STEAM-Artifact"
+opendc-command = "opendc"
+
+# the directories containing the trace files, relative to general.steam-artifact.
+[general.traces]
+workload = "workload_traces"
+carbon = "carbon_traces"
+
+# default parameters to use when not supplied
+[parameters]
+# Constant weather used by the water model until weather traces are supported:
+# a warm, moderately humid summer day.
+temp = 25.0
+humidity = 0.6
+# Constant dry heat fraction.
+f-dry = 0.0
+# the default specific heat capacity of water at a given temperature, in MJ/kg.
+# this is the value for water at 18 deg C, but it can be modified to whatever temperature is needed.
+# possible expansions to this model include dynamically calculating H_FG for water at the given temperature.
+h-fg = 2.4583

@@ -10,8 +10,8 @@ one hour, so the water model gets an hourly time series of IT energy.
 import json
 from pathlib import Path
 
-from config import EXPERIMENT_DIR, SUBMISSION_TIME, workload_trace_path
-from topologies.generate_topology import generate_topology
+from .config import EXPERIMENT_DIR, SUBMISSION_TIME, workload_trace_path
+from .topologies import generate_topology
 
 
 def experiment_path(workload: str, num_hosts: int, region: str) -> Path:

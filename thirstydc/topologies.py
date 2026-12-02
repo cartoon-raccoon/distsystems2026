@@ -14,7 +14,7 @@ Changes from STEAM:
 import json
 from pathlib import Path
 
-from config import TOPOLOGY_DIR, carbon_trace_path
+from .config import TOPOLOGY_DIR, carbon_trace_path
 
 
 def generate_hosts(workload: str, num_hosts: int) -> list[dict]:

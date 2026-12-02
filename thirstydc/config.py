@@ -1,0 +1,157 @@
+"""
+Shared paths and defaults for generating and running the OpenDC experiments.
+
+The workload and carbon traces are read directly from the OpenDC-STEAM artifact,
+so they are not copied into this repository. Set the STEAM_ARTIFACT environment
+variable if the artifact is not next to this repository.
+"""
+
+import math
+import os
+from pathlib import Path
+import toml
+import sys
+
+PROJECT_NAME = "thirstydc"
+
+CONFIG_FILE = f"{PROJECT_NAME}.toml"
+
+FALLBACK_CONFIG = "config.toml"
+
+# this file is in thirstydc/, so the project root is one level up
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+def parse_config_file() -> dict:
+    config_path = Path(".") / CONFIG_FILE
+
+    # first check locally
+    if not config_path.exists():
+        config_path = Path(".") / CONFIG_FILE
+
+    # if no file could be found, fall back to a generic config name in PWD
+    if not config_path.exists():
+        config_path = Path(".") / FALLBACK_CONFIG
+
+    # if still not found, fall back to global config
+    if not config_path.exists():
+        config_path = Path(
+            os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")
+        ).resolve() / CONFIG_FILE
+
+    if config_path.exists():
+        with open(config_path, "r") as f:
+            return toml.load(f)
+    else:
+        # return an empty dict to defaults can be supplied through get calls
+        return {}
+
+CONFIG = parse_config_file()
+
+def steam_artifact() -> Path:
+    raw = None
+    if CONFIG is not None:
+        raw = CONFIG.get("general", {}).get("steam-artifact", None)
+
+    if raw is None:
+        raw = os.environ.get("STEAM_ARTIFACT", PROJECT_ROOT.parent / "STEAM-Artifact")
+
+    return Path(raw)
+
+# note: reconfigure as needed to point to the STEAM artifact
+STEAM_ARTIFACT = steam_artifact().resolve()
+
+def get_trace(trace, fallback):
+    return Path(CONFIG.get("general", {}).get("traces", {}).get(trace, fallback))
+
+WORKLOAD_TRACES = STEAM_ARTIFACT / get_trace("workload", "workload_traces")
+CARBON_TRACES = STEAM_ARTIFACT / get_trace("carbon", "carbon_traces")
+
+# Generated files. Both directories are git-ignored and created on demand.
+INPUT_DIR = PROJECT_ROOT / "input"
+TOPOLOGY_DIR = INPUT_DIR / "topologies"
+EXPERIMENT_DIR = INPUT_DIR / "experiments"
+OUTPUT_DIR = PROJECT_ROOT / "output"
+
+WORKLOADS = ("surf", "marconi", "borg")
+
+# Default datacenter per workload (STEAM paper, Table II), and the carbon region
+# that the STEAM artifact uses for the single-region experiments.
+DEFAULTS = {
+    "surf": {"hosts": 277, "region": "NL"},
+    "marconi": {"hosts": 972, "region": "IT"},
+    "borg": {"hosts": 1534, "region": "US-NY-NYIS"},
+}
+
+# ThirstyDC outputs parquet files.
+OUTPUT_FILEXT = ".parquet"
+
+DEFAULT_TRACE_FILENAME = CONFIG.get("general", {}).get("trace-filename", "waterUsage")
+
+# STEAM aligns the first task of every workload to this time, so all workloads
+# use the same period of the 2021-2024 carbon traces.
+SUBMISSION_TIME = "2024-03-01T00:00:00"
+
+def fraction(value: str) -> float:
+    """argparse type for a number from 0.0 to 1.0."""
+    try:
+        result = float(value)
+    except ValueError:
+        raise ValueError(f"{value!r} is not a number")
+    if not 0.0 <= result <= 1.0:  # also rejects nan
+        raise ValueError(f"{value} is not between 0.0 and 1.0")
+    return result
+
+
+def temperature(value: str) -> float:
+    """argparse type for a temperature from -50 to +50 deg C."""
+    try:
+        result = float(value)
+    except ValueError:
+        raise ValueError(f"{value!r} is not a number")
+    if not -50.0 <= result <= 50.0:  # also rejects nan
+        raise ValueError(f"{value} is not between -50 and +50")
+    return result
+
+
+def positive_int(value: str) -> int:
+    """argparse type for a whole number of 1 or more."""
+    try:
+        result = int(value)
+    except ValueError:
+        raise ValueError(f"{value!r} is not a whole number")
+    if result < 1:
+        raise ValueError(f"{value} is less than 1")
+    return result
+
+
+def positive_float(value: str) -> float:
+    """argparse type for a finite number greater than 0."""
+    try:
+        result = float(value)
+    except ValueError:
+        raise ValueError(f"{value!r} is not a number")
+    if not (math.isfinite(result) and result > 0.0):
+        raise ValueError(f"{value} is not a finite number greater than 0")
+    return result
+
+def get_parameter(param, default, validate):
+    try:
+        return validate(CONFIG.get("parameters", {}).get(param, default))
+    except ValueError as e:
+        print(f"error while parsing configuration key `parameters.{param}`: {e}")
+        sys.exit(2)
+
+DEFAULT_TEMP_C = get_parameter("temp", 25.0, temperature)
+
+DEFAULT_RH = get_parameter("humidity", 0.6, fraction)
+
+DEFAULT_F_DRY = get_parameter("f-dry", 0.0, fraction)
+
+DEFAULT_H_FG = get_parameter("h-fg", 2.4583, positive_float)
+
+def carbon_trace_path(region: str) -> Path:
+    return CARBON_TRACES / f"{region}_2021-2024.parquet"
+
+
+def workload_trace_path(workload: str) -> Path:
+    return WORKLOAD_TRACES / workload
