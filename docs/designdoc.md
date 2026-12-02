@@ -145,18 +145,13 @@ For each timestep, the model gives:
 
 ### Parameter sweep
 
-The model can do a sensitivity sweep. The sweep holds $E_{IT}$ and $f_{dry}$ constant. It takes a temperature range $[T_0, T_1]$, a humidity range $[\phi_0, \phi_1]$ and a number of steps $n$. It does two runs of $n + 1$ points each, so both range ends are included. For $k = 0, 1, \dots, n$:
-
-- *Temperature run*: $T_{db} = T_0 + k\,\frac{T_1 - T_0}{n}$, with $\phi = \phi_0$.
-- *Humidity run*: $\phi = \phi_0 + k\,\frac{\phi_1 - \phi_0}{n}$, with $T_{db} = T_0$.
-
-Each run changes one variable and holds the other at its start value.
+The model can do a sensitivity sweep. The sweep holds $E_{IT}$ and $f_{dry}$ constant. It takes a temperature range $[T_0, T_1]$, a humidity range $[\phi_0, \phi_1]$ and a number of steps $n$. It then generates all temperature-humidity pairs, and runs on each pair. The resulting coordinate space can then be used to plot a contour graph.
 
 ### Assumptions and limitations
 
 - All IT energy becomes heat.
 - The atmospheric pressure is constant at sea level.
-- $h_{fg}$ is constant. It does not change with the water temperature.
+- $h_{fg}$ is constant. It does not change with the water temperature. Future improvements to the model may include a function for dynamically calculating $h_{fg}$ from dry-bulb temperature.
 - The exit air is saturated.
 - The model does not include drift loss.
 - The Stull (2011) formula is valid for $5\% \le \Phi \le 99\%$ and $-20 \le T_{db} \le 50$ °C.

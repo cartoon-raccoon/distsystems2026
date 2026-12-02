@@ -157,7 +157,6 @@ def sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> pd.DataFrame:
     return pd.DataFrame({
         "t_dry": t_dry,
         "rh": rh,
-        "f_dry": f_dry,
         "water_use": water_use,
         "latent_frac": latent_frac,
         "t_exit": t_exit,

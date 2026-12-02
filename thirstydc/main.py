@@ -117,7 +117,7 @@ def cmd_sweep(args):
     sweep.write_to_file()
 
     if args.generate_contour is not None:
-        sweep.generate_contour(args.generate_contour)
+        sweep.generate_contours(args.generate_contour)
 
 
 def construct_parser():
