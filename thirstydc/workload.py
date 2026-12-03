@@ -126,7 +126,7 @@ class Workload:
 
         run = run_output_dir(self.name.value, hosts, region)
 
-        water = parquet.water_per_host(run, self.params.temp, self.params.rh, self.params.f_dry)
+        water = parquet.water_per_host(str(self.name), run, self.params.temp, self.params.rh, self.params.f_dry)
 
         output_file = run / (DEFAULT_TRACE_FILENAME + OUTPUT_FILEXT)
 

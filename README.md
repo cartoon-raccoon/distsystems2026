@@ -32,6 +32,18 @@ Instructions for installing OpenDC can be found in its [documentation](https://o
 
 Run `./thirstydc.py --help` to see example usage and CLI arguments.
 
+### Weather Traces
+
+The `fetch_weather.py` script in `scripts/` pulls weather traces from OpenMeteo for each of the workload sites:
+
+- SURF: Amsterdam Science Park, Amsterdam, NL
+- Marconi: CINECA Datacenter, Casalecchio Di Reno, IT
+- Borg: Google Datacenter, Lenoir, NC, US (stand-in, Borg cell locations are undisclosed)
+
+It then converts the pulled CSVs into parquet files readably by ThirstyDC.
+
+Run it from the project root as `scripts/fetch_weather.py`, otherwise you will get import errors.
+
 ## Operation
 
 ThirstyDC creates an `input` directory into which it generates the experiment and topology files expected by OpenDC. It then calls OpenDC on the requested workloads, which then generates the `output` directory containing the `.parquet` traces. ThirstyDC reuses this directory as its own output directory as well.

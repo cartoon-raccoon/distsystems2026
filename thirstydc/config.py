@@ -77,8 +77,10 @@ CARBON_TRACES = STEAM_ARTIFACT / get_trace("carbon", "carbon_traces")
 # Generated files. Both directories are git-ignored and created on demand.
 INPUT_DIR = Path("./input")
 OUTPUT_DIR = Path("./output")
+
 TOPOLOGY_DIR = INPUT_DIR / "topologies"
 EXPERIMENT_DIR = INPUT_DIR / "experiments"
+WEATHER_DIR = INPUT_DIR / "weather"
 
 WORKLOADS = ("surf", "marconi", "borg")
 
@@ -87,7 +89,7 @@ WORKLOADS = ("surf", "marconi", "borg")
 DEFAULT_WORKLOADS = {
     "surf": {"hosts": [277], "region": ["NL"]},
     "marconi": {"hosts": [972], "region": ["IT"]},
-    "borg": {"hosts": [1534], "region": ["US-NY-NYIS"]},
+    "borg": {"hosts": [1534], "region": ["US-CAR-DUK"]},
 }
 
 # ThirstyDC outputs parquet files.
