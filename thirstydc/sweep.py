@@ -28,7 +28,15 @@ class Sweep:
             )
         else:
             if var is None:
-                raise ValueError("var for min-sweep cannot be None")
+                return "minsweep_{}kWh_{}-{}C_{}-{}_{}_x{}".format(
+                    self.e_it,
+                    self.temp_range[0],
+                    self.temp_range[1],
+                    self.rh_range[0],
+                    self.rh_range[1],
+                    self.f_dry,
+                    self.nsteps
+                )
             
             return "minsweep_{}_{}kWh_{}-{}C_{}-{}_{}_x{}".format(
                 var,

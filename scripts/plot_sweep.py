@@ -39,7 +39,7 @@ def contour_cbar_label(variable):
         case "latent_frac":
             return "Latent Heat Fraction"
         case "t_exit":
-            return "Exit Air Temperature ($^\\circ$ C)"
+            return "Exit Air Temperature ($^\\circ$C)"
 
 
 def generate_contours(sweep: Sweep, filename=None):
@@ -71,7 +71,7 @@ def generate_single_contour(data: pd.DataFrame, file, variable):
 
     cs = ax.contourf(x, y, z, levels=20, cmap="viridis")
     ax.set_title(contour_title(variable))
-    ax.set_xlabel("Dry-Bulb Temperature ($^\\circ$ C)")
+    ax.set_xlabel("Dry-Bulb Temperature ($^\\circ$C)")
     ax.set_ylabel("Relative Humidity")
 
     cbar = fig.colorbar(cs)
@@ -82,35 +82,44 @@ def generate_single_contour(data: pd.DataFrame, file, variable):
 
 
 def generate_lineplots(sweep: Sweep, filename=None):
-    """Generate a line plot from the min-sweep data, one plot per dataframe."""
+    """
+    Generate a line plot from the min-sweep data.
 
-    (temp_df, rh_df) = sweep.get_min_data()
+    This generates a single PNG from the full Sweep. It is a 3 row, 2 column grid;
+    rows are the output variables of the model, columns are the independent variable being swept.
+
+    Each 
+    """
+
+    temp_df, rh_df = sweep.get_min_data()
 
     fileext = ".png"
 
     output_dir = Path("./plots")
     output_dir.mkdir(exist_ok=True)
 
-    name = filename + "_temp" if filename is not None else sweep.name(min=True, var="temp")
+    name = filename or sweep.name(min=True) # var=None, both sweeps will be in the same png
     output_filename = name + fileext
     output_path = output_dir / output_filename
-    generate_single_lineplot(temp_df, output_path, "rh")
 
-    name = filename + "_rh" if filename is not None else sweep.name(min=True, var="rh")
-    output_filename = name + fileext
-    output_path = output_dir / output_filename
-    generate_single_lineplot(rh_df, output_path, "t_dry")
+    # one row per output variable: (column, y-axis label)
+    rows = [
+        ("water_use",   "Water Usage (L)"),
+        ("latent_frac", "Latent Heat Fraction"),
+        ("t_exit",      "Exit Air Temperature ($^\\circ$ C)"),
+    ]
+    # one column per sweep run: (data, x column, x-axis label)
+    cols = [
+        (temp_df, "t_dry", "Dry-Bulb Temperature ($^\\circ$ C)"),
+        (rh_df,   "rh",    "Relative Humidity"),
+    ]
 
-
-
-def generate_single_lineplot(data: pd.DataFrame, file, const_var):
-    if const_var == "rh":
-        var = "t_dry"
-    elif const_var == "t_dry":
-        var = "rh"
+    fig, axes = plt.subplots(
+        len(rows), len(cols),
+        sharex="col", sharey="row",
+    )
 
     # TODO
-    pass
 
 
 def main():
