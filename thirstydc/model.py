@@ -135,7 +135,6 @@ def sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> pd.DataFrame:
 
     - t_dry: the dry bulb temperature
     - rh: the relative humidity
-    - f_dry: the dry heat fraction
     - water_use: the water usage as calculated by the model
     - latent_frac: the latent heat fraction as calculated by the model
     - t_exit: the exit air temperature as calculated by the model
@@ -161,4 +160,74 @@ def sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> pd.DataFrame:
         "latent_frac": latent_frac,
         "t_exit": t_exit,
     })
+
+
+def min_sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """
+    Sweep the model over temperature and humidity, while holding the other constant.
+
+    Each range is split into `nsteps` equal intervals. This gives `nsteps + 1`
+    points per axis, including both ends. The model then does two runs:
+
+    - varying temperature, holding humidity at the mean
+    - varying humidity, holding temperature at the mean
+
+    Returns a tuple of two Pandas DataFrames with the following columns:
+
+    - t_dry: the dry bulb temperature
+    - rh: the relative humidity
+    - water_use: the water usage as calculated by the model
+    - latent_frac: the latent heat fraction as calculated by the model
+    - t_exit: the exit air temperature as calculated by the model
+
+    The first DataFrame contains the data for the temperature run, and the second for the humidity run.
+    """
+
+    temp_mean = (temp_range[1] + temp_range[0]) / 2
+    rh_mean = (rh_range[1] + rh_range[0]) / 2
+
+    # nsteps intervals gives nsteps + 1 evenly spaced points, both ends included
+    temps = np.linspace(temp_range[0], temp_range[1], nsteps + 1)
+    rhs = np.linspace(rh_range[0], rh_range[1], nsteps + 1)
+
+    water_temp, latent_frac_temp, t_exit_temp = water_usage(e_it, temps, rh_mean, f_dry)
+    water_rh, latent_frac_rh, t_exit_rh = water_usage(e_it, temp_mean, rhs, f_dry)
+
+    temp_df = pd.DataFrame({
+        "t_dry": temps,
+        "rh": np.full_like(temps, rh_mean),
+        "water_use": water_temp,
+        "latent_frac": latent_frac_temp,
+        "t_exit": t_exit_temp,
+    })
+
+    rh_df = pd.DataFrame({
+        "t_dry": np.full_like(rhs, temp_mean),
+        "rh": rhs,
+        "water_use": water_rh,
+        "latent_frac": latent_frac_rh,
+        "t_exit": t_exit_rh,
+    })
+
+    return temp_df, rh_df
+
+    # n = nsteps + 1
+    
+    # # run 1: vary temperature, hold humidity at its mean
+    # # run 2: vary humidity, hold temperature at its mean
+    # t_dry = np.concatenate([temps, np.full(n, temp_mean)])
+    # rh = np.concatenate([np.full(n, rh_mean), rhs])
+
+    # water_use, latent_frac, t_exit = water_usage(e_it, t_dry, rh, f_dry)
+
+    # return pd.DataFrame({
+    #     "t_dry": t_dry,
+    #     "rh": rh,
+    #     "water_use": water_use,
+    #     "latent_frac": latent_frac,
+    #     "t_exit": t_exit,
+    # })
+
+
+
 

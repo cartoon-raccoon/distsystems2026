@@ -113,11 +113,11 @@ def cmd_sweep(args):
 
     sweep = Sweep(args.energy, args.temp, args.humidity, args.f_dry, args.steps)
 
+    if args.min:
+        sweep.min_run()
+
     sweep.run()
     sweep.write_to_file()
-
-    if args.generate_contour is not None:
-        sweep.generate_contours(args.generate_contour)
 
 
 def construct_parser():
@@ -148,8 +148,8 @@ def construct_parser():
                               help="relative humidity range, each value 0.0 to 1.0")
     sweep_parser.add_argument("-d", "--f-dry", type=fraction, default=DEFAULT_F_DRY,
                               help="dry heat fraction, between 0.0 and 1.0")
-    sweep_parser.add_argument("--generate-contour", nargs="?", type=str, default=None, const="",
-                              help="generate a contour plot for this sweep")
+    sweep_parser.add_argument("-m", "--min", action="store_true",
+                              help="additionally run a min sweep, defaults to just a full sweep")
     sweep_parser.set_defaults(func=cmd_sweep)
 
     subparsers = {}
