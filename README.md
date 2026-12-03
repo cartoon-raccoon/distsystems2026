@@ -69,7 +69,7 @@ See `thirstydc.toml` in this directory for the expected configuration shape and 
 
 ## Report
 
-As part of this project, a report was also written. It is available on [Overleaf](https://www.overleaf.com/project/6af1b6917e01ce4208aa00a7/share#266bb2957c2d01f3aeaabd0bb666b10d4422bbee85985bd2).
+As part of this project, a report will also be written. It will be made public on this repository as soon as it is published.
 
 ## AI Disclosure
 
