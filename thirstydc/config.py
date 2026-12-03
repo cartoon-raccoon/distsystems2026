@@ -160,7 +160,36 @@ DEFAULT_RH = get_parameter("humidity", 0.6, fraction)
 
 DEFAULT_F_DRY = get_parameter("f-dry", 0.0, fraction)
 
-DEFAULT_H_FG = get_parameter("h-fg", 2.4583, positive_float)
+def get_constant(const, default, validate):
+    try:
+        return validate(CONFIG.get("parameters", {}).get("constants", {}).get(const, default))
+    except ValueError as e:
+        print(f"error while parsing configuration key `parameters.constants.{const}`: {e}")
+        sys.exit(2)
+
+def h_fg():
+    return get_constant("h-fg", 2.4583, positive_float)
+
+def coc():
+    return get_constant("coc", 3, positive_int)
+
+def cp_air():
+    return get_constant("cp-air", 1.006, positive_float)
+
+def p_atm():
+    return get_constant("p-atm", 1013.25, positive_float)
+
+def approach():
+    return get_constant("approach", 3.0, positive_float)
+
+def twr_range():
+    return get_constant("range", 5.6, positive_float)
+
+def kappa():
+    return get_constant("kappa", 0.5, fraction)
+
+def t_cold_min():
+    return get_constant("t-cold-min", 15, temperature)
 
 def carbon_trace_path(region: str) -> Path:
     return CARBON_TRACES / f"{region}_2021-2024.parquet"

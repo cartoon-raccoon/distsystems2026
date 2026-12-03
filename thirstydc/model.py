@@ -3,33 +3,31 @@ import pandas as pd
 
 from typing import *
 
-from .config import DEFAULT_H_FG
+from . import config
 
-# heat of vaporization of water (in MJ/kg) at 18 deg C, taken from
-# https://www.engineeringtoolbox.com/water-properties-d_1573.html.
-H_FG = DEFAULT_H_FG
+# heat of vaporization of water (in MJ/kg)
+H_FG = config.h_fg()
 
 # cycles of concentration
-COC = 3
+COC = config.coc()
 
 # specific heat of dry air at constant pressure (in kJ/(kg*K))
-CP_AIR = 1.006
+CP_AIR = config.cp_air()
 
 # atmospheric pressure (in hPa), assumed constant
-P_ATM = 1013.25
+P_ATM = config.p_atm()
 
 # tower approach: how far above wet-bulb the cold water leaves the tower (in C)
-# defined by the ASHRAE handbook.
-APPROACH = 3.0
+APPROACH = config.approach()
 
 # tower range: temperature drop of the water through the tower (in C)
-RANGE = 5.6
+RANGE = config.twr_range()
 
 # where the exit air temperature sits between cold (0.0) and hot (1.0) water
-KAPPA = 0.5
+KAPPA = config.kappa()
 
 # minimum cold water temperature, held by fan cycling in cold weather (in C)
-T_COLD_MIN = 15  # 15 deg C
+T_COLD_MIN = config.t_cold_min()  # 15 deg C
 
 
 def sat_vapour_pressure(t_c):
