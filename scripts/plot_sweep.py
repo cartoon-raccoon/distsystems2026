@@ -88,7 +88,7 @@ def generate_lineplots(sweep: Sweep, filename=None):
     This generates a single PNG from the full Sweep. It is a 3 row, 2 column grid;
     rows are the output variables of the model, columns are the independent variable being swept.
 
-    Each 
+    Each row shares the same x-axis, and each column the same y-axis.
     """
 
     temp_df, rh_df = sweep.get_min_data()
@@ -117,9 +117,28 @@ def generate_lineplots(sweep: Sweep, filename=None):
     fig, axes = plt.subplots(
         len(rows), len(cols),
         sharex="col", sharey="row",
+        figsize=(9, 9), layout="constrained"
     )
 
-    # TODO
+    for i, (y_col, y_label) in enumerate(rows):
+        for j, (data, x_col, x_label) in enumerate(cols):
+            ax = axes[i, j]
+            ax.plot(data[x_col], data[y_col])
+            ax.grid(alpha=0.3)
+
+            # shared axes only need labels on the outer edge
+            if i == len(rows) - 1:
+                ax.set_xlabel(x_label)
+            if j == 0:
+                ax.set_ylabel(y_label)
+
+    # show the value each run holds constant
+    axes[0, 0].set_title(f"RH held at {temp_df['rh'].iloc[0]:.2f}")
+    axes[0, 1].set_title(f"Temperature held at {rh_df['t_dry'].iloc[0]:.1f}$^\\circ$C")
+
+    fig.suptitle("Model Outputs, One Variable at a Time")
+    fig.savefig(output_path, dpi=200, transparent=False)
+    plt.close(fig)
 
 
 def main():

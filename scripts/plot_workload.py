@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 """
-Using a workload
+Using a Workload object
 """
 
 def main():
