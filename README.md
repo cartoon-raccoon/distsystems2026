@@ -40,7 +40,7 @@ The `fetch_weather.py` script in `scripts/` pulls weather traces from OpenMeteo 
 - Marconi: CINECA Datacenter, Casalecchio Di Reno, IT
 - Borg: Google Datacenter, Lenoir, NC, US (stand-in, Borg cell locations are undisclosed)
 
-It then converts the pulled CSVs into parquet files readably by ThirstyDC.
+It then converts the pulled CSVs into Parquet files readable by ThirstyDC.
 
 Run it from the project root as `scripts/fetch_weather.py`, otherwise you will get import errors.
 

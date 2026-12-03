@@ -51,6 +51,7 @@ def water_per_host(workload: str, run: Path, db_temp, rh, f_dry: float) -> pd.Da
 
     # if weather file exists, use that, otherwise fallback to provided constant db_temp and rh
     if weather_file.exists():
+        print(f"found weather file {weather_file.relative_to(weather_file.parent)} for workload {workload}")
         weather = pd.read_parquet(weather_file).set_index("time")
         weather = weather.reindex(energy_kwh.index, method="ffill", tolerance=pd.Timedelta("1h"))
         db_temp = weather["temperature_2m"]
