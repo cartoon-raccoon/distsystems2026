@@ -10,7 +10,7 @@ from .config import (
     DEFAULT_RH,
     DEFAULT_F_DRY,
     DEFAULT_TRACE_FILENAME,
-    OUTPUT_FILEXT,
+    OUTPUT_FILEEXT,
     OUTPUT_DIR,
     carbon_trace_path,
     workload_trace_path,
@@ -126,8 +126,10 @@ class Workload:
 
         run = run_output_dir(self.name.value, hosts, region)
 
-        water = parquet.water_per_host(str(self.name), run, self.params.temp, self.params.rh, self.params.f_dry)
+        results = parquet.process_results(str(self.name), run, self.params.temp, self.params.rh, self.params.f_dry)
 
-        output_file = run / (DEFAULT_TRACE_FILENAME + OUTPUT_FILEXT)
+        output_file = run / (DEFAULT_TRACE_FILENAME + OUTPUT_FILEEXT)
 
-        water.reset_index().to_parquet(output_file, index=False)
+        results.reset_index().to_parquet(output_file, index=False)
+
+        print(f"Postprocessing complete. Output is located at {output_file}.")

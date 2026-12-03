@@ -143,7 +143,7 @@ def construct_parser():
     sweep_parser.add_argument("-e", "--energy", type=positive_float, required=True,
                               help="constant IT energy in kWh")
     sweep_parser.add_argument("-t", "--temp", type=valuerange(temperature), required=True, metavar="START,END",
-                              help="dry-bulb temperature range in deg C, each value -50 to +50")
+                              help="dry-bulb temperature range in deg C, each value -20 to +50")
     sweep_parser.add_argument("-r", "--humidity", type=valuerange(fraction), required=True, metavar="START,END",
                               help="relative humidity range, each value 0.0 to 1.0")
     sweep_parser.add_argument("-d", "--f-dry", type=fraction, default=DEFAULT_F_DRY,

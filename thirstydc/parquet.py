@@ -7,23 +7,21 @@ from .config import WEATHER_DIR
 from . import model
 
 
-def water_per_host(workload: str, run: Path, db_temp, rh, f_dry: float) -> pd.DataFrame:
+def process_results(workload: str, run: Path, db_temp, rh, f_dry: float) -> pd.DataFrame:
     """
-    Returns a pd.DataFrame for one run, at dry-bulb temperature
-    db_temp (in deg C) and relative humidity rh (0.0-1.0).
+    Processes OpenDC's output for that run, combining in weather data (if present), and returning
+    the results in a single DataFrame.
 
-    The return value is a pd.DataFrame of the cooling water use in L per timestep, with one
-    column per host. Each row is one export timestep, indexed by the absolute
-    (UTC) time at the end of that timestep. Each cell is the water used in that
-    timestep to cool the IT energy of the host of that column.
-
-    latent_frac and t_exit come from model.water_usage. They depend only on the
-    weather, so with a constant temperature and RH they are single numbers.
-
-    Host energy is the IT energy, also when the datacenter has a battery.
-
-    The `db_temp` and `rh` parameters should be constant floats. These are used as fallbacks
-    if a weather file does not exist for `workload`.
+    The DataFrame is indexed on timestamp, and has the following columns:
+    - time (in pd.DateTime format): the timestamp.
+    - one column per host, pulled from host.parquet and meta/host.parquet. Each column contains the
+    water usage for that host, calculated from its power draw.
+    - total_water: total water usage in L, summed from all hosts.
+    - latent_frac: latent heat fraction, 0.0-1.0.
+    - t_exit: the exit air temperature.
+    - t_dry: the dry bulb temperature in C.
+    - t_wet: the web bulb temperature in C.
+    - rh: relative humidity, 0.0-1.0.
     """
     names = (
         pd.read_parquet(run / "meta" / "host.parquet")
@@ -51,7 +49,7 @@ def water_per_host(workload: str, run: Path, db_temp, rh, f_dry: float) -> pd.Da
 
     # if weather file exists, use that, otherwise fallback to provided constant db_temp and rh
     if weather_file.exists():
-        print(f"found weather file {weather_file.relative_to(weather_file.parent)} for workload {workload}")
+        print(f"Found weather file {weather_file.relative_to(weather_file.parent)} for workload {workload}")
         weather = pd.read_parquet(weather_file).set_index("time")
         weather = weather.reindex(energy_kwh.index, method="ffill", tolerance=pd.Timedelta("1h"))
         db_temp = weather["temperature_2m"]
@@ -59,8 +57,18 @@ def water_per_host(workload: str, run: Path, db_temp, rh, f_dry: float) -> pd.Da
 
     water, latent_frac, t_exit = model.water_usage(energy_kwh, db_temp, rh, f_dry)
     water.columns = water.columns.map(names).rename("host")
-    # total is summed before the weather columns are added, so it covers only the hosts.
+    # total_water is summed before the weather columns are added, so it covers only the hosts.
     # assign broadcasts a scalar to the full column, and aligns a Series on the index.
-    water = water.assign(total=water.sum(axis=1), latent_frac=latent_frac, t_exit=t_exit)
+    results = water.assign(
+        # compulsory columns
+        total_water=water.sum(axis=1, skipna=False), 
+        latent_frac=latent_frac,
+        t_exit=t_exit,
+        # optional columns
+        energy=energy_kwh.sum(axis=1),
+        t_dry=db_temp,
+        t_wet=model.wet_bulb(db_temp, rh),
+        rh=rh,
+    )
     
-    return water
+    return results

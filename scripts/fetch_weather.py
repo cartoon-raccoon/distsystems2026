@@ -14,7 +14,7 @@ import argparse
 import sys
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -24,7 +24,7 @@ import pyarrow.parquet as pq
 # this file is in scripts/, so the project root is one level up
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from thirstydc.config import INPUT_DIR, SUBMISSION_TIME, WORKLOAD_TRACES, WORKLOADS, WEATHER_DIR  # noqa: E402
+from thirstydc.config import SUBMISSION_TIME, WORKLOAD_TRACES, WORKLOADS, WEATHER_DIR  # noqa: E402
 
 API_URL = "https://archive-api.open-meteo.com/v1/archive"
 

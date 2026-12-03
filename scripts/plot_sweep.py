@@ -1,0 +1,143 @@
+#!/usr/bin/python3
+
+"""
+Runs a full model sweep as well as a min-sweep, and then generates plots for each.
+
+Creates a new directory `plots/` if needed, and then outputs visualizations to it.
+For each sweep type, a different plot is outputted:
+- A full sweep gets a contour plot per model output variable, for a total of three.
+- Min sweeps get two line graphs for each axis, with all three model output variables sharing one plot.
+"""
+
+import argparse
+import matplotlib.pyplot as plt
+from pathlib import Path
+import pandas as pd
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from thirstydc.sweep import Sweep
+from thirstydc.main import (
+    valuerange, temperature, fraction, positive_float, positive_int
+)
+
+def contour_title(variable):
+    match variable:
+        case "water_use":
+            return "Water Usage against Temperature and Relative Humidity"
+        case "latent_frac":
+            return "Latent Heat Fraction against Temperature and Relative Humidity"
+        case "t_exit":
+            return "Exit Temperature against Temperature and Relative Humidity"
+
+
+def contour_cbar_label(variable):
+    match variable:
+        case "water_use":
+            return "Water Usage (L)"
+        case "latent_frac":
+            return "Latent Heat Fraction"
+        case "t_exit":
+            return "Exit Air Temperature ($^\\circ$ C)"
+
+
+def generate_contours(sweep: Sweep, filename=None):
+    """Generate a contour plot for each variable outputted by the model."""
+    assert sweep.has_run(), "Sweep has not run, cannot generate contour"
+
+    fileext = ".png"
+
+    output_dir = Path("./plots")
+    output_dir.mkdir(exist_ok=True)
+
+    for variable in ["water_use", "latent_frac", "t_exit"]:
+        name = filename or "contour_" + sweep.name()
+        output_filename = name + "_" + variable + fileext
+        output_path = output_dir / output_filename
+        generate_single_contour(sweep.get_data(), output_path, variable)
+
+
+def generate_single_contour(data: pd.DataFrame, file, variable):
+    """Generate a filled contour plot of one model output variable."""
+
+    grid = data.pivot(index="rh", columns="t_dry", values=variable)
+
+    x = grid.columns.to_numpy()   # dry-bulb temperatures
+    y = grid.index.to_numpy()     # relative humidities
+    z = grid.to_numpy()           # shape (len(y), len(x))
+
+    fig, ax = plt.subplots(layout="constrained")
+
+    cs = ax.contourf(x, y, z, levels=20, cmap="viridis")
+    ax.set_title(contour_title(variable))
+    ax.set_xlabel("Dry-Bulb Temperature ($^\\circ$ C)")
+    ax.set_ylabel("Relative Humidity")
+
+    cbar = fig.colorbar(cs)
+    cbar.ax.set_ylabel(contour_cbar_label(variable))
+
+    fig.savefig(file, dpi=200, transparent=False)
+    plt.close(fig)
+
+
+def generate_lineplots(sweep: Sweep, filename=None):
+    """Generate a line plot from the min-sweep data, one plot per dataframe."""
+
+    (temp_df, rh_df) = sweep.get_min_data()
+
+    fileext = ".png"
+
+    output_dir = Path("./plots")
+    output_dir.mkdir(exist_ok=True)
+
+    name = filename + "_temp" if filename is not None else sweep.name(min=True, var="temp")
+    output_filename = name + fileext
+    output_path = output_dir / output_filename
+    generate_single_lineplot(temp_df, output_path, "rh")
+
+    name = filename + "_rh" if filename is not None else sweep.name(min=True, var="rh")
+    output_filename = name + fileext
+    output_path = output_dir / output_filename
+    generate_single_lineplot(rh_df, output_path, "t_dry")
+
+
+
+def generate_single_lineplot(data: pd.DataFrame, file, const_var):
+    if const_var == "rh":
+        var = "t_dry"
+    elif const_var == "t_dry":
+        var = "rh"
+
+    # TODO
+    pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+
+    parser.add_argument("-n", "--steps", type=positive_int, default=100,
+                        help="number of steps to use in the sweep (default 100)")
+    parser.add_argument("-e", "--energy", type=positive_float, default=100.0,
+                        help="energy to use in kWh (default 100)")
+    parser.add_argument("-t", "--temp", type=valuerange(temperature), default=(-20, 50), metavar="START,END",
+                        help="dry-bulb temperature range in deg C (default -20-50C)")
+    parser.add_argument("-r", "--humidity", type=valuerange(fraction), default=(0.0, 1.0), metavar="START,END",
+                        help="relative humidity as a fraction (default 0.0-1.0)")
+    parser.add_argument("-d", "--f-dry", type=fraction, default=0.0,
+                        help="dry heat fraction, between 0.0 and 1.0")
+
+    args = parser.parse_args()
+
+    sweep = Sweep(args.energy, args.temp, args.humidity, args.f_dry, args.steps)
+
+    sweep.run()
+    sweep.min_run()
+
+    sweep.write_to_file()
+
+    generate_contours(sweep)
+    generate_lineplots(sweep)
+
+if __name__ == "__main__":
+    main()

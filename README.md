@@ -54,7 +54,7 @@ ThirstyDC has two operating modes: sweep and run, which affect its output.
 
 In sweep mode, ThirstyDC sweeps the model over a prespecified range of temperatures and humidities along a constant energy draw and dry heat fraction, and outputs it as a `.parquet` file directly in `output`, so as to not clash with any OpenDC-generated files. The filename will start with `sweep`.
 
-In run mode, ThirstyDC runs OpenDC on the specified workloads, and then runs the model on its output, specifically the `host.parquet` file, which contains the energy draw per timestep. It then outputs a `waterUsage.parquet` file directly alongside all other OpenDC-generated Parquet files.
+In run mode, ThirstyDC runs OpenDC on the specified workloads, and then runs the model on its output, specifically the `host.parquet` file, which contains the energy draw per timestep. It then outputs a `thirstydc.parquet` file (configurable) directly alongside all other OpenDC-generated Parquet files. This file can be used on its own for all further processing and visualizations, as it contains all required columns.
 
 ### Configuration
 

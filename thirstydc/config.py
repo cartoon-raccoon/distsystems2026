@@ -18,8 +18,7 @@ CONFIG_FILE = f"{PROJECT_NAME}.toml"
 
 FALLBACK_CONFIG = "config.toml"
 
-# this file is in thirstydc/, so the project root is one level up
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CURRENT_DIR = Path.cwd()
 
 def parse_config_file() -> dict:
     config_path = Path(".") / CONFIG_FILE
@@ -60,7 +59,7 @@ def steam_artifact() -> Path:
         raw = CONFIG.get("general", {}).get("steam-artifact", None)
 
     if raw is None:
-        raw = os.environ.get("STEAM_ARTIFACT", PROJECT_ROOT.parent / "STEAM-Artifact")
+        raw = os.environ.get("STEAM_ARTIFACT", CURRENT_DIR.parent / "STEAM-Artifact")
 
     return Path(raw)
 
@@ -93,9 +92,9 @@ DEFAULT_WORKLOADS = {
 }
 
 # ThirstyDC outputs parquet files.
-OUTPUT_FILEXT = ".parquet"
+OUTPUT_FILEEXT = ".parquet"
 
-DEFAULT_TRACE_FILENAME = CONFIG.get("general", {}).get("trace-filename", "waterUsage")
+DEFAULT_TRACE_FILENAME = CONFIG.get("general", {}).get("trace-filename", PROJECT_NAME)
 
 # STEAM aligns the first task of every workload to this time, so all workloads
 # use the same period of the 2021-2024 carbon traces.

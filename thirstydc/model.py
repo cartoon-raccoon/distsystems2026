@@ -125,7 +125,7 @@ def water_usage(e_it, temp, rh, f_dry, consts=None):
 
 def sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> pd.DataFrame:
     """
-    Sweep the model over every (temperature, relative humidity) pair.
+    Perform a "full" sweep: sweep the model over every (temperature, relative humidity) pair.
 
     Each range is split into `nsteps` equal intervals. This gives `nsteps + 1`
     points per axis, including both ends. The model is then evaluated at every
@@ -164,7 +164,8 @@ def sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> pd.DataFrame:
 
 def min_sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> tuple[pd.DataFrame, pd.DataFrame]:
     """
-    Sweep the model over temperature and humidity, while holding the other constant.
+    Perform a "min" sweep: sweep the model over temperature and humidity separately,
+    while holding the other constant.
 
     Each range is split into `nsteps` equal intervals. This gives `nsteps + 1`
     points per axis, including both ends. The model then does two runs:
@@ -172,7 +173,7 @@ def min_sweep(e_it, temp_range, rh_range, f_dry, nsteps) -> tuple[pd.DataFrame, 
     - varying temperature, holding humidity at the mean
     - varying humidity, holding temperature at the mean
 
-    Returns a tuple of two Pandas DataFrames with the following columns:
+    Returns a tuple of two Pandas DataFrames, each with the following columns:
 
     - t_dry: the dry bulb temperature
     - rh: the relative humidity

@@ -8,7 +8,7 @@
 steam-artifact = "../STEAM-Artifact"
 # the OpenDC executable to use. By default
 opendc-command = "opendc"
-trace-filename = "waterUsage"
+trace-filename = "thirstydc"
 
 # the directories containing the trace files, relative to general.steam-artifact.
 [general.traces]
